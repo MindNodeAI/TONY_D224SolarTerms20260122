@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TONY STUDIO - 中國24節氣祝福卡設計</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #111827; /* Dark background */
+            font-family: 'Noto Sans TC', 'Roboto', sans-serif;
+            color: #d1d5db; /* Light gray text */
+        }
+        .control-panel, .results-container {
+            background-color: #1f2937; /* Darker panel background */
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 1px solid #374151; /* Subtle border */
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            height: fit-content;
+        }
+        .section-title {
+            font-weight: 900; /* Black */
+            color: #f9fafb; /* White text */
+            border-bottom: 2px solid #60a5fa;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between; /* Adjusted for right-side buttons */
+        }
+        .btn {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 10px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .selectable-label {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            background-color: #374151;
+            border: 2px solid #4b5563;
+            color: #d1d5db;
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            font-weight: 500;
+            display: block;
+            text-align: center;
+            line-height: 1.5;
+        }
+        input:checked + .selectable-label {
+            transform: scale(1.02);
+            font-weight: 700;
+            box-shadow: 0 4px 14px -2px rgba(96, 165, 250, 0.3);
+            background-color: #2563eb; 
+            border-color: #60a5fa; 
+            color: #ffffff;
+        }
+        .result-item {
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+            background-color: #374151;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            aspect-ratio: var(--aspect-ratio, 9 / 16);
+            group: group; /* Enable group hover */
+            transition: transform 0.3s ease;
+        }
+        .result-item img { width: 100%; height: 100%; object-fit: cover; transition: filter 0.3s; }
+        
+        /* Buttons on Result Item */
+        .result-actions {
+            position: absolute; 
+            bottom: -100%; /* Hidden initially */
+            left: 0; 
+            right: 0;
+            display: flex;
+            flex-wrap: wrap;
+            transition: bottom 0.3s ease-in-out;
+            background: rgba(17, 24, 39, 0.9); /* Darker, more opaque background */
+            backdrop-filter: blur(8px);
+            padding: 8px;
+            gap: 4px; 
+            justify-content: center;
+            border-top: 1px solid #4b5563;
+        }
+        .result-item:hover .result-actions { bottom: 0; }
+        
+        .action-btn {
+            flex: 1 1 30%; /* Grow to fill space */
+            padding: 8px 4px;
+            border-radius: 6px;
+            font-size: 0.75rem; 
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+            white-space: nowrap;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        /* Button Variants */
+        .btn-download { background-color: #2563eb; }
+        .btn-download:hover { background-color: #1d4ed8; }
+        
+        .btn-post { background: linear-gradient(135deg, #7c3aed, #db2777); }
+        .btn-post:hover { filter: brightness(1.2); }
+        
+        .btn-fortune { background: linear-gradient(135deg, #d97706, #b45309); }
+        .btn-fortune:hover { filter: brightness(1.2); }
+
+        .btn-regenerate { background-color: #059669; }
+        .btn-regenerate:hover { background-color: #047857; }
+
+        .btn-enlarge { background-color: #4b5563; }
+        .btn-enlarge:hover { background-color: #374151; }
+
+        .preview-image-container { position: relative; }
+        .remove-btn {
+            position: absolute; top: 0; right: 0; transform: translate(50%, -50%);
+            background-color: #ef4444; color: white; border-radius: 9999px;
+            width: 1.75rem; height: 1.75rem; display: flex; align-items: center;
+            justify-content: center; font-size: 1.25rem; font-weight: bold;
+            line-height: 1; cursor: pointer; border: 2px solid #1f2937;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        /* New Styles for AI Features */
+        .sparkle-btn {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+            color: white;
+            font-weight: bold;
+            border: none;
+        }
+        .sparkle-btn:hover {
+            filter: brightness(1.1);
+        }
+        .ai-output-box {
+            background-color: #111827;
+            border: 1px solid #4b5563;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+            color: #e5e7eb;
+            min-height: 3rem;
+        }
+        .hidden-option-content {
+            display: none;
+            margin-top: 0.5rem;
+            padding-left: 0.5rem;
+            border-left: 2px solid #4b5563;
+        }
+        input:checked ~ .hidden-option-content {
+            display: block;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Modal Styles */
+        .modal-base {
+            background-color: #1f2937;
+            border: 1px solid #4b5563;
+        }
+        .fortune-card {
+            background: linear-gradient(180deg, #374151 0%, #1f2937 100%);
+            border: 2px solid #fbbf24;
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        .fortune-title {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: #fbbf24;
+            margin-bottom: 1rem;
+        }
+
+        /* Lightbox */
+        #lightboxModal {
+            z-index: 100;
+        }
+        #lightboxImage {
+            max-height: 90vh;
+            max-width: 90vw;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+        }
+
+        /* Loading Spinner for specific card */
+        .card-loader {
+            position: absolute;
+            inset: 0;
+            background: rgba(31, 41, 55, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            backdrop-filter: blur(2px);
+        }
+        
+        /* API Key Input Style */
+        .api-key-input {
+            width: 100%;
+            background-color: #374151;
+            border: 1px solid #4b5563;
+            color: #fff;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            font-family: monospace;
+            font-size: 0.875rem;
+        }
+        .api-key-input:focus {
+            outline: none;
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.3);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4 md:p-6 bg-gray-900">
+    
+    <div class="container mx-auto max-w-screen-2xl">
+        <header class="text-center my-8 sm:my-12">
+            <h1 class="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tight leading-tight">
+                TONY STUDIO<br />
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-500 via-sky-400 to-teal-400">中國24節氣祝福卡設計</span>
+            </h1>
+            <p class="mt-4 text-sm sm:text-base md:text-lg text-gray-300">融合傳統智慧與現代AI，設計您專屬的節氣祝福。</p>
+        </header>
+
+        <main class="grid lg:grid-cols-3 gap-8">
+            <!-- Settings Column -->
+            <div class="lg:col-span-1 space-y-6">
+                <!-- API Key Section (New) -->
+                <div class="control-panel border-blue-500/50 border-2">
+                    <h2 class="section-title text-xl sm:text-2xl text-blue-400" style="border-bottom-color: #3b82f6;">
+                        <div class="flex items-center">
+                            <span class="bg-blue-600 text-white rounded-full h-8 w-8 text-lg font-bold flex items-center justify-center mr-3">🔑</span>
+                            API 設定 (必填)
+                        </div>
+                    </h2>
+                    <p class="text-xs text-gray-400 mb-2">請輸入您的 Google AI Studio API Key 以使用最新模型。</p>
+                    <input type="password" id="apiKeyInput" class="api-key-input" placeholder="貼上您的 API Key (AIza...)" autocomplete="off">
+                </div>
+
+                <div class="control-panel">
+                    <h2 class="section-title text-xl sm:text-2xl">
+                        <div class="flex items-center">
+                            <span class="bg-blue-500 text-white rounded-full h-8 w-8 text-lg font-bold flex items-center justify-center mr-3">1</span>
+                            上傳照片
+                        </div>
+                    </h2>
+                    <div class="space-y-3">
+                        <label for="imageLoader" class="w-full text-center py-3 px-5 rounded-lg border-2 border-dashed border-gray-500 text-gray-400 hover:border-blue-500 hover:text-blue-400 cursor-pointer block transition">
+                            從檔案選擇
+                        </label>
+                        <input type="file" id="imageLoader" accept="image/*" class="hidden"/>
+                         <button id="openCameraBtn" class="w-full text-center py-3 px-5 rounded-lg border-0 text-sm font-semibold bg-gray-700 text-white hover:bg-gray-600 cursor-pointer block">
+                            開啟相機
+                        </button>
+                    </div>
+                    <div id="uploadPreviewContainer" class="mt-4 p-2 bg-gray-800 rounded-lg hidden">
+                        <div id="uploadPreview" class="grid grid-cols-3 gap-3 text-center"></div>
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <h2 class="section-title text-xl sm:text-2xl">
+                        <div class="flex items-center">
+                            <span class="bg-blue-500 text-white rounded-full h-8 w-8 text-lg font-bold flex items-center justify-center mr-3">2</span>
+                            選擇節氣
+                        </div>
+                        <button id="triviaBtn" class="sparkle-btn text-xs px-3 py-1 rounded-full flex items-center gap-1 shadow-lg transform hover:scale-105 transition-all">
+                            <span>✨ 冷知識</span>
+                        </button>
+                    </h2>
+                    <div id="solarTermSelector" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <!-- Solar terms will be injected here -->
+                    </div>
+                    <div id="triviaDisplay" class="hidden mt-4 ai-output-box italic text-blue-200 border-blue-500/50">
+                        <!-- Trivia content -->
+                    </div>
+                </div>
+
+                 <div class="control-panel">
+                    <h2 class="section-title text-xl sm:text-2xl">
+                        <div class="flex items-center">
+                            <span class="bg-blue-500 text-white rounded-full h-8 w-8 text-lg font-bold flex items-center justify-center mr-3">3</span>
+                            選擇畫風
+                        </div>
+                    </h2>
+                    <div id="styleSelector" class="grid grid-cols-2 gap-3">
+                        <div><input type="radio" name="style" id="style_ink_wash" value="ink_wash" class="hidden" checked><label for="style_ink_wash" class="selectable-label">水墨國畫</label></div>
+                        <div><input type="radio" name="style" id="style_oil" value="oil_painting" class="hidden"><label for="style_oil" class="selectable-label">油畫</label></div>
+                        <div><input type="radio" name="style" id="style_watercolor" value="watercolor" class="hidden"><label for="style_watercolor" class="selectable-label">水彩</label></div>
+                        <div><input type="radio" name="style" id="style_kawaii" value="kawaii" class="hidden"><label for="style_kawaii" class="selectable-label">日式療癒</label></div>
+                        <div><input type="radio" name="style" id="style_western_comic" value="western_comic" class="hidden"><label for="style_western_comic" class="selectable-label">美式漫畫</label></div>
+                        <div><input type="radio" name="style" id="style_illustration" value="illustration" class="hidden"><label for="style_illustration" class="selectable-label">插畫</label></div>
+                        <div><input type="radio" name="style" id="style_photorealistic" value="photorealistic" class="hidden"><label for="style_photorealistic" class="selectable-label">攝影寫實</label></div>
+                        <div><input type="radio" name="style" id="style_3d_animation" value="3d_animation" class="hidden"><label for="style_3d_animation" class="selectable-label">3D動畫風</label></div>
+                        <div><input type="radio" name="style" id="style_flat_illustration" value="flat_illustration" class="hidden"><label for="style_flat_illustration" class="selectable-label">扁平插畫</label></div>
+                        <div><input type="radio" name="style" id="style_claymation" value="claymation" class="hidden"><label for="style_claymation" class="selectable-label">黏土畫風</label></div>
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <h2 class="section-title text-xl sm:text-2xl">
+                        <div class="flex items-center">
+                            <span class="bg-blue-500 text-white rounded-full h-8 w-8 text-lg font-bold flex items-center justify-center mr-3">4</span>
+                            場景類別
+                        </div>
+                    </h2>
+                    <div id="sceneSelector" class="grid grid-cols-2 gap-3">
+                        <div><input type="radio" name="scene" id="scene_landscape" value="自然景觀" class="hidden" checked><label for="scene_landscape" class="selectable-label">自然景觀</label></div>
+                        <div><input type="radio" name="scene" id="scene_food" value="食物文化" class="hidden"><label for="scene_food" class="selectable-label">食物文化</label></div>
+                        <div><input type="radio" name="scene" id="scene_wildlife" value="動植物" class="hidden"><label for="scene_wildlife" class="selectable-label">動植物</label></div>
+                        <div><input type="radio" name="scene" id="scene_custom" value="習俗" class="hidden"><label for="scene_custom" class="selectable-label">習俗</label></div>
+                    </div>
+                </div>
+                
+                <div class="control-panel">
+                     <h2 class="section-title text-xl sm:text-2xl">
+                        <div class="flex items-center">
+                            <span class="bg-blue-500 text-white rounded-full h-8 w-8 text-lg font-bold flex items-center justify-center mr-3">5</span>
+                            尺寸規格
+                        </div>
+                    </h2>
+                     <div id="ratioSelector" class="grid grid-cols-3 gap-3">
+                        <div><input type="radio" name="ratio" id="ratio_portrait" value="9:16" class="hidden" checked><label for="ratio_portrait" class="selectable-label">直式</label></div>
+                        <div><input type="radio" name="ratio" id="ratio_landscape" value="16:9" class="hidden"><label for="ratio_landscape" class="selectable-label">橫式</label></div>
+                        <div><input type="radio" name="ratio" id="ratio_square" value="1:1" class="hidden"><label for="ratio_square" class="selectable-label">正方</label></div>
+                     </div>
+                </div>
+
+                <div class="control-panel">
+                     <h2 class="section-title text-xl sm:text-2xl">
+                        <div class="flex items-center">
+                            <span class="bg-blue-500 text-white rounded-full h-8 w-8 text-lg font-bold flex items-center justify-center mr-3">6</span>
+                            文字選項
+                        </div>
+                    </h2>
+                     <div id="textSelector" class="grid grid-cols-1 gap-3">
+                        <!-- Option 1: Name Only -->
+                        <div>
+                            <input type="radio" name="text" id="text_name" value="name" class="hidden" checked>
+                            <label for="text_name" class="selectable-label">節氣名稱 (英文)</label>
+                        </div>
+                        
+                        <!-- Option 2: Standard Blessing -->
+                        <div>
+                            <input type="radio" name="text" id="text_blessing" value="blessing" class="hidden">
+                            <label for="text_blessing" class="selectable-label">節氣名稱 + 標準祝福</label>
+                        </div>
+
+                        <!-- Option 3: Custom / AI Blessing -->
+                        <div>
+                            <input type="radio" name="text" id="text_custom" value="custom" class="hidden">
+                            <label for="text_custom" class="selectable-label border-purple-500 text-purple-300">
+                                自訂 / ✨ AI 創意祝福
+                            </label>
+                            <div class="hidden-option-content space-y-2 mt-2">
+                                <textarea id="customTextInput" rows="2" class="w-full bg-gray-800 rounded border border-gray-600 p-2 text-sm text-white focus:border-purple-500 focus:outline-none" placeholder="輸入您的英文祝福語，或點擊下方按鈕讓AI生成..."></textarea>
+                                <button id="aiBlessingBtn" class="sparkle-btn w-full py-2 rounded-lg text-sm flex items-center justify-center shadow-lg transition-transform hover:scale-105">
+                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                                    AI 生成創意祝福
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Option 4: None -->
+                        <div>
+                            <input type="radio" name="text" id="text_none" value="none" class="hidden">
+                            <label for="text_none" class="selectable-label">不加文字</label>
+                        </div>
+                     </div>
+                </div>
+                 <div class="control-panel">
+                    <h2 class="section-title text-xl sm:text-2xl">
+                       <div class="flex items-center">
+                           <span class="bg-blue-500 text-white rounded-full h-8 w-8 text-lg font-bold flex items-center justify-center mr-3">7</span>
+                            開始生成
+                       </div>
+                    </h2>
+                     <button id="generateBtn" class="w-full btn bg-gradient-to-r from-blue-600 to-teal-500 hover:from-blue-700 hover:to-teal-600 text-white font-extrabold py-3 px-4 text-lg sm:text-xl flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <svg class="w-7 h-7 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        生成 10 張卡片
+                    </button>
+                    <p id="aiErrorMsg" class="text-sm text-red-400 mt-2 h-5 text-center font-semibold"></p>
+                </div>
+            </div>
+
+            <!-- Results Column -->
+            <div class="lg:col-span-2 results-container flex flex-col">
+                 <h2 class="section-title text-xl sm:text-2xl">
+                    <div class="flex items-center">
+                        <span class="bg-blue-500 text-white rounded-full h-8 w-8 text-lg font-bold flex items-center justify-center mr-3">8</span>
+                        生成結果
+                    </div>
+                </h2>
+                 <div id="resultsGallery" class="flex-grow grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-4">
+                    <div id="placeholder" class="col-span-full flex flex-col items-center justify-center text-gray-500 h-full text-center p-8">
+                        <svg class="w-16 h-16 text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        <p class="text-base sm:text-lg">完成設定後，點擊生成按鈕開始創作！</p>
+                        <p class="text-sm mt-1">AI 將為您一次生成 10 張不同風格的祝福卡。</p>
+                    </div>
+                </div>
+                <div id="downloadAllContainer" class="mt-6 text-center hidden">
+                    <button id="downloadAllBtn" class="w-full btn bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-extrabold py-3 px-4 text-lg sm:text-xl flex items-center justify-center">
+                        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        一鍵打包下載 (.zip)
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <footer class="text-center mt-8 pb-4">
+            <p class="text-sm text-gray-400">創作者：TONY YANG 楊文澤 老師</p>
+            <p class="text-xs text-gray-500 mt-2">溫馨提醒：發揮您的創意，與AI一起創作屬於您自己的貼心季節祝福，一起進入TONY老師的AI魔法世界!</p>
+        </footer>
+    </div>
+
+    <!-- Loading Overlay (Global) -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="text-center">
+            <svg class="animate-spin h-12 w-12 text-blue-400 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p id="loadingText" class="mt-4 text-lg font-semibold text-blue-200">AI 祝福卡生成中...</p>
+            <p class="text-sm text-gray-400">請稍候，魔法正在發生！</p>
+        </div>
+    </div>
+    
+    <!-- Camera Modal -->
+    <div id="cameraModal" class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-gray-800 p-4 rounded-lg shadow-xl relative w-full max-w-lg border border-gray-600">
+            <video id="cameraStream" class="w-full rounded bg-black" autoplay playsinline></video>
+            <canvas id="cameraCanvas" class="hidden"></canvas>
+            <div class="mt-4 flex justify-center space-x-4">
+                <button id="captureBtn" class="btn bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-6 text-base">拍照</button>
+                <button id="closeCameraBtn" class="btn bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 text-base">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Post Generation Modal -->
+    <div id="postModal" class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center hidden p-4 backdrop-blur-sm">
+        <div class="modal-base w-full max-w-2xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="p-6 border-b border-gray-700 flex justify-between items-center bg-gray-800 rounded-t-2xl">
+                <h3 class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 flex items-center">
+                    <span class="mr-2">✨</span> AI 社群貼文產生器
+                </h3>
+                <button id="closePostModal" class="text-gray-400 hover:text-white transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto bg-gray-900 flex-grow">
+                <div id="postLoader" class="hidden flex flex-col items-center justify-center py-10">
+                    <svg class="animate-spin h-10 w-10 text-purple-500 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    <p class="text-purple-300 animate-pulse">AI 正在構思文案中...</p>
+                </div>
+                <textarea id="postContent" class="w-full h-64 bg-gray-800 text-gray-200 border border-gray-700 rounded-lg p-4 focus:ring-2 focus:ring-purple-500 focus:outline-none resize-none leading-relaxed text-base" placeholder="貼文內容將顯示於此..."></textarea>
+            </div>
+            <div class="p-6 border-t border-gray-700 bg-gray-800 rounded-b-2xl flex justify-between space-x-4">
+                 <button id="ttsPostBtn" class="px-4 py-2 bg-pink-600 hover:bg-pink-700 text-white rounded-lg font-bold flex items-center transition disabled:opacity-50">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                    AI 朗讀貼文
+                </button>
+                 <button id="copyPostBtn" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold flex items-center transition">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                    複製貼文
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fortune Modal -->
+    <div id="fortuneModal" class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center hidden p-4 backdrop-blur-sm">
+        <div class="modal-base w-full max-w-md rounded-2xl shadow-2xl flex flex-col max-h-[85vh]">
+            <div class="p-6 border-b border-gray-700 flex justify-between items-center bg-gray-800 rounded-t-2xl flex-shrink-0">
+                <h3 class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500 flex items-center">
+                    <span class="mr-2">🔮</span> AI 節氣能量運勢
+                </h3>
+                <button id="closeFortuneModal" class="text-gray-400 hover:text-white transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-6 bg-gray-900 flex-grow overflow-y-auto rounded-b-2xl">
+                <div id="fortuneLoader" class="hidden flex flex-col items-center justify-center py-10">
+                    <svg class="animate-spin h-10 w-10 text-yellow-500 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    <p class="text-yellow-300 animate-pulse">AI 正在感應節氣能量...</p>
+                </div>
+                <div id="fortuneContent" class="fortune-card hidden">
+                    <h4 class="fortune-title">節氣能量指引</h4>
+                    <div id="fortuneText" class="text-gray-200 space-y-4 text-left leading-relaxed"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lightbox Modal (For Zoom) -->
+    <div id="lightboxModal" class="fixed inset-0 bg-black/95 z-50 flex items-center justify-center hidden p-4 cursor-zoom-out">
+        <div class="relative">
+            <img id="lightboxImage" src="" alt="Enlarged View" class="max-w-full max-h-screen rounded shadow-2xl object-contain">
+            <button id="closeLightbox" class="absolute top-4 right-4 text-white hover:text-gray-300">
+                 <svg class="w-10 h-10 drop-shadow-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        // DOM Elements
+        const apiKeyInput = document.getElementById('apiKeyInput'); // API Key Input
+        const imageLoader = document.getElementById('imageLoader');
+        const openCameraBtn = document.getElementById('openCameraBtn');
+        const cameraModal = document.getElementById('cameraModal');
+        const cameraStream = document.getElementById('cameraStream');
+        const cameraCanvas = document.getElementById('cameraCanvas');
+        const captureBtn = document.getElementById('captureBtn');
+        const closeCameraBtn = document.getElementById('closeCameraBtn');
+        const uploadPreviewContainer = document.getElementById('uploadPreviewContainer');
+        const uploadPreview = document.getElementById('uploadPreview');
+        const solarTermSelector = document.getElementById('solarTermSelector');
+        const generateBtn = document.getElementById('generateBtn');
+        const resultsGallery = document.getElementById('resultsGallery');
+        const placeholder = document.getElementById('placeholder');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingText = document.getElementById('loadingText');
+        const aiErrorMsg = document.getElementById('aiErrorMsg');
+        const downloadAllContainer = document.getElementById('downloadAllContainer');
+        const downloadAllBtn = document.getElementById('downloadAllBtn');
+        
+        // New Elements for AI Features
+        const triviaBtn = document.getElementById('triviaBtn');
+        const triviaDisplay = document.getElementById('triviaDisplay');
+        const aiBlessingBtn = document.getElementById('aiBlessingBtn');
+        const customTextInput = document.getElementById('customTextInput');
+
+        // Post Modal Elements
+        const postModal = document.getElementById('postModal');
+        const closePostModal = document.getElementById('closePostModal');
+        const postContent = document.getElementById('postContent');
+        const copyPostBtn = document.getElementById('copyPostBtn');
+        const ttsPostBtn = document.getElementById('ttsPostBtn');
+        const postLoader = document.getElementById('postLoader');
+
+        // Fortune Modal Elements
+        const fortuneModal = document.getElementById('fortuneModal');
+        const closeFortuneModal = document.getElementById('closeFortuneModal');
+        const fortuneContent = document.getElementById('fortuneContent');
+        const fortuneLoader = document.getElementById('fortuneLoader');
+        const fortuneText = document.getElementById('fortuneText');
+
+        // Lightbox
+        const lightboxModal = document.getElementById('lightboxModal');
+        const lightboxImage = document.getElementById('lightboxImage');
+        const closeLightbox = document.getElementById('closeLightbox');
+
+        let uploadedImage = null; // Only one image is needed now
+        let currentStream = null;
+
+        // Data
+        const solarTermsData = [
+            { "ZH": "立春", "EN": "Beginning of Spring" }, { "ZH": "雨水", "EN": "Rain Water" },
+            { "ZH": "驚蟄", "EN": "Awakening of Insects" }, { "ZH": "春分", "EN": "Spring Equinox" },
+            { "ZH": "清明", "EN": "Clear and Bright" }, { "ZH": "穀雨", "EN": "Grain Rain" },
+            { "ZH": "立夏", "EN": "Beginning of Summer" }, { "ZH": "小滿", "EN": "Lesser Fullness" },
+            { "ZH": "芒種", "EN": "Grain in Ear" }, { "ZH": "夏至", "EN": "Summer Solstice" },
+            { "ZH": "小暑", "EN": "Lesser Heat" }, { "ZH": "大暑", "EN": "Greater Heat" },
+            { "ZH": "立秋", "EN": "Beginning of Autumn" }, { "ZH": "處暑", "EN": "End of Heat" },
+            { "ZH": "白露", "EN": "White Dew" }, { "ZH": "秋分", "EN": "Autumn Equinox" },
+            { "ZH": "寒露", "EN": "Cold Dew" }, { "ZH": "霜降", "EN": "Frost's Descent" },
+            { "ZH": "立冬", "EN": "Beginning of Winter" }, { "ZH": "小雪", "EN": "Lesser Snow" },
+            { "ZH": "大雪", "EN": "Greater Snow" }, { "ZH": "冬至", "EN": "Winter Solstice" },
+            { "ZH": "小寒", "EN": "Lesser Cold" }, { "ZH": "大寒", "EN": "Greater Cold" }
+        ];
+
+        const styleData = {
+            ink_wash: { label: '水墨國畫', prompt: 'in a Chinese ink wash painting style (水墨國畫), with soft, flowing lines and traditional East Asian art aesthetics' },
+            oil_painting: { label: '油畫', prompt: 'in an oil painting style, with thick brushstrokes and saturated colors' },
+            watercolor: { label: '水彩', prompt: 'in a watercolor painting style, with soft color blocks and blurring effects' },
+            kawaii: { label: '日式療癒', prompt: 'in a Japanese kawaii and healing style, with rounded shapes and a cute, warm feeling' },
+            western_comic: { label: '美式漫畫', prompt: 'in a Western comic book style, with bold lines and strong contrast' },
+            illustration: { label: '插畫', prompt: 'in a hand-drawn illustration and sketch style' },
+            photorealistic: { label: '攝影寫實', prompt: 'in a realistic and photorealistic style, close to a photographic effect' },
+            '3d_animation': { label: '3D動畫風', prompt: 'in a Pixar-like 3D style, with a strong three-dimensional feel' },
+            flat_illustration: { label: '扁平插畫', prompt: 'in a minimalist flat design style, with clean lines and simple color blocks' },
+            claymation: { label: '黏土畫風', prompt: 'in a clay painting style, with a three-dimensional, textured, handmade feel' }
+        };
+
+        // SIGNIFICANTLY UPGRADED PROMPTS - Blessing & Warmth Focused
+        const cardSpecs = [
+            { 
+                type: "Neo-Chinese Celebration", 
+                name_zh: "新中式祈福", 
+                prompt: "Design a **Neo-Chinese Celebration** card. The user's character wears modern clothing with elegant red or gold accents. **ACTION: The character is holding a glowing lotus lantern or a red envelope with both hands, offering a blessing.** The background features soft, blurred red lanterns and gold geometric window patterns. The lighting is warm and festive, creating a feeling of prosperity and joy." 
+            },
+            { 
+                type: "Zen Hope", 
+                name_zh: "晨光禪意", 
+                prompt: "Create a **Zen Hope** masterpiece. **ACTION: The character is standing on a mountain peak or by a calm lake, facing the rising sun with a peaceful smile, hands clasped in gratitude.** The scene is bathed in the **Golden Hour light**, symbolizing new beginnings and hope. Use soft, warm whites and golds. A few crane birds (symbol of longevity) are flying in the distance." 
+            },
+            { 
+                type: "Fairy Tale Blessing", 
+                name_zh: "童話祝福", 
+                prompt: "Design in the style of a **Heartwarming Ghibli** movie poster. **ACTION: The character is blowing magical golden dust or dandelion seeds from their hands, which turn into small glowing spirits of the season.** The character has a joyful, innocent expression. The setting is lush and vibrant with life. The overall mood is magical, healing, and full of wonder." 
+            },
+            { 
+                type: "Divine Fresco", 
+                name_zh: "敦煌祥雲", 
+                prompt: "Create a **Dunhuang Fresco** inspired illustration. **ACTION: The character acts as a benevolent deity, performing a mudra of blessing or scattering flower petals.** They are surrounded by swirling **'Xiangyun' (Auspicious Clouds)** in mineral green and ochre. A subtle golden halo glows behind them. The image radiates divinity, peace, and protection." 
+            },
+            { 
+                type: "Porcelain Harmony", 
+                name_zh: "青花如意", 
+                prompt: "Design as a **Blue and White Porcelain** masterpiece. **ACTION: The character is elegantly holding a 'Ruyi' scepter or a peach of longevity.** The patterns surrounding them are blooming peonies (symbolizing wealth) and flowing water (symbolizing fortune). The white background is not plain but has a subtle, glossy texture like fine china. Elegant, timeless, and auspicious." 
+            },
+            { 
+                type: "Landscape of Fortune", 
+                name_zh: "錦繡山河", 
+                prompt: "Design in the style of **Blue-Green Landscape Painting**. **ACTION: The character is a traveler standing on a bridge, looking at a magnificent waterfall that turns into gold at the bottom (symbolizing wealth accumulation).** The mountains are lush and grand. The atmosphere is majestic and promising. Use touches of gold leaf texture on the mountain peaks." 
+            },
+            { 
+                type: "Golden Embroidery", 
+                name_zh: "金線錦繡", 
+                prompt: "Create a realistic **Silk Embroidery Art** piece. **ACTION: The character is depicted in the center, surrounded by embroidered magpies (symbol of happiness) and plum blossoms.** Crucially, emphasize **shimmering gold threads** woven throughout the image to represent wealth and status. The texture should look soft, luxurious, and warm to the touch." 
+            },
+            { 
+                type: "Impasto Radiance", 
+                name_zh: "暖陽梵谷", 
+                prompt: "Create a painting in the style of **Vincent Van Gogh**, but focus on **Warmth**. **ACTION: The character is walking through a field of sunflowers or wheat, bathed in intense, swirling yellow and orange sunlight.** The brushstrokes radiate outward from the character or the sun, creating a vibration of energy and joy. It should feel like a warm hug." 
+            },
+            { 
+                type: "Sweet Abundance", 
+                name_zh: "豐收微距", 
+                prompt: "Design a **Macro Food Photography** style. **ACTION: The character is tiny and hugging a giant, steaming, soft seasonal treat (like a Tangyuan or Mooncake).** The steam forms a subtle heart shape. The lighting is soft and creamy. The focus is on the texture of the food and the sheer happiness of the character. Represents abundance and sweetness in life." 
+            },
+            { 
+                type: "Sparkling Celebration", 
+                name_zh: "慶典時刻", 
+                prompt: "Create a **Festive Celebration** shot. **ACTION: The character is in the middle of a celebration—tossing confetti, lighting a sparkler, or releasing a sky lantern.** The scene is dynamic and filled with **bokeh lights** and sparkles. The character's face is illuminated by the warm light of the celebration. Energetic, joyful, and full of blessing." 
+            }
+        ];
+        
+        // Functions
+        function showLoader(text = 'AI 祝福卡生成中...') {
+            loadingText.textContent = text;
+            loadingOverlay.classList.remove('hidden');
+        }
+        function hideLoader() {
+            loadingOverlay.classList.add('hidden');
+        }
+
+        function populateSolarTerms() {
+            solarTermsData.forEach((term, index) => {
+                const div = document.createElement('div');
+                const id = `term_${index}`;
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = 'solar-term';
+                input.id = id;
+                input.value = JSON.stringify(term);
+                input.className = 'hidden';
+                if (index === 0) input.checked = true;
+
+                const label = document.createElement('label');
+                label.htmlFor = id;
+                label.className = 'selectable-label';
+                label.innerHTML = `${term.ZH}<span class="block text-xs font-normal">${term.EN}</span>`;
+                
+                div.appendChild(input);
+                div.appendChild(label);
+                solarTermSelector.appendChild(div);
+            });
+        }
+        
+        function processAndDisplayImage(file) {
+             if (!file) return;
+             const reader = new FileReader();
+             reader.onload = (event) => {
+                 const imgSrc = event.target.result;
+                 const [header, base64] = imgSrc.split(',');
+                 const mimeType = header.match(/data:(.*);base64/)[1];
+                 uploadedImage = { base64, mimeType };
+
+                 uploadPreview.innerHTML = ''; // Clear previous image
+                 const previewContainer = document.createElement('div');
+                 previewContainer.className = 'preview-image-container col-span-3'; // Take full width
+
+                 const imgElement = document.createElement('img');
+                 imgElement.src = imgSrc;
+                 imgElement.className = 'w-full h-48 object-cover rounded-md border-2 border-blue-500';
+
+                 const removeBtn = document.createElement('button');
+                 removeBtn.innerHTML = '&times;';
+                 removeBtn.className = 'remove-btn';
+                 removeBtn.onclick = () => {
+                     uploadedImage = null;
+                     uploadPreview.innerHTML = '';
+                     uploadPreviewContainer.classList.add('hidden');
+                     aiErrorMsg.textContent = '';
+                     generateBtn.disabled = true;
+                 };
+                 previewContainer.appendChild(imgElement);
+                 previewContainer.appendChild(removeBtn);
+                 uploadPreview.appendChild(previewContainer);
+                 uploadPreviewContainer.classList.remove('hidden');
+                 generateBtn.disabled = false;
+             };
+             reader.readAsDataURL(file);
+        }
+        
+        imageLoader.addEventListener('change', (e) => {
+            processAndDisplayImage(e.target.files[0]);
+            e.target.value = '';
+        });
+
+        // Camera Logic
+        openCameraBtn.addEventListener('click', async () => {
+            cameraModal.classList.remove('hidden');
+            try {
+                currentStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                cameraStream.srcObject = currentStream;
+            } catch (err) {
+                console.error("Error accessing camera: ", err);
+                aiErrorMsg.textContent = '無法開啟相機。請確認權限。';
+                setTimeout(() => aiErrorMsg.textContent = '', 3000);
+                cameraModal.classList.add('hidden');
+            }
+        });
+        
+        function stopCameraStream() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+        }
+        
+        closeCameraBtn.addEventListener('click', () => {
+            cameraModal.classList.add('hidden');
+            stopCameraStream();
+        });
+        
+        captureBtn.addEventListener('click', () => {
+            cameraCanvas.width = cameraStream.videoWidth;
+            cameraCanvas.height = cameraStream.videoHeight;
+            const context = cameraCanvas.getContext('2d');
+            context.drawImage(cameraStream, 0, 0, cameraCanvas.width, cameraCanvas.height);
+            const dataUrl = cameraCanvas.toDataURL('image/png');
+            const file = dataURLtoFile(dataUrl, 'camera-shot.png');
+            processAndDisplayImage(file);
+            cameraModal.classList.add('hidden');
+            stopCameraStream();
+        });
+
+        function dataURLtoFile(dataurl, filename) {
+            var arr = dataurl.split(','), mime = arr[0].match(/:(.*?);/)[1],
+                bstr = atob(arr[1]), n = bstr.length, u8arr = new Uint8Array(n);
+            while(n--){
+                u8arr[n] = bstr.charCodeAt(n);
+            }
+            return new File([u8arr], filename, {type:mime});
+        }
+
+
+        // --- New AI Text Generation Features ---
+
+        async function callGeminiTextAPI(prompt) {
+            const userKey = apiKeyInput.value.trim();
+            const apiKey = userKey ? userKey : ""; // Use user key if available, else empty (env)
+            
+            // Note: If user uses own key, we can use the main model. If not, we fall back to preview.
+            // But since user REQUESTED env change, we prioritize the new one if key is present.
+            // For stability, we'll use the 'flash-002' or 'flash-exp' if key is present, or stick to preview if not.
+            // To simplify, we'll try to use the most stable endpoint that works with API keys.
+            
+            const modelName = userKey ? "gemini-2.5-flash-preview-09-2025" : "gemini-2.5-flash-preview-09-2025"; 
+            
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }]
+            };
+
+            let retries = 0;
+            const maxRetries = 5;
+
+            while (true) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    if (!response.ok) {
+                        const text = await response.text();
+                        if (response.status === 403) {
+                             throw new Error("403: API Key 無效或環境不支援。請輸入有效的 API Key。");
+                        }
+                        if (retries < maxRetries && (response.status === 429 || response.status >= 500)) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                        throw new Error(`API Error: ${response.status} ${text}`);
+                    }
+
+                    const data = await response.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text || null;
+
+                } catch (error) {
+                    console.warn(`Text API attempt ${retries + 1} failed:`, error);
+                    if (retries >= maxRetries) {
+                         // Fallback logic could go here, but for now just return null
+                         return null;
+                    }
+                    const delay = Math.pow(2, retries) * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    retries++;
+                }
+            }
+        }
+
+        // Feature 1: Trivia
+        triviaBtn.addEventListener('click', async () => {
+            const selectedTerm = JSON.parse(document.querySelector('input[name="solar-term"]:checked').value);
+            triviaBtn.disabled = true;
+            triviaBtn.innerHTML = '✨ 思考中...';
+            triviaDisplay.classList.remove('hidden');
+            triviaDisplay.textContent = "AI 正在查詢有趣的冷知識...";
+
+            const prompt = `Tell me one fascinating, short, and slightly obscure cultural or natural fact about the Chinese solar term "${selectedTerm.EN}" (${selectedTerm.ZH}). Keep it under 2 sentences. Reply in Traditional Chinese.`;
+
+            const fact = await callGeminiTextAPI(prompt);
+            
+            if (fact) {
+                triviaDisplay.textContent = `💡 ${fact}`;
+            } else {
+                triviaDisplay.textContent = "😅 AI 暫時無法連線 (請確認 API Key)。";
+            }
+            
+            triviaBtn.disabled = false;
+            triviaBtn.innerHTML = '<span>✨ 冷知識</span>';
+        });
+
+        // Feature 2: Creative Blessing
+        aiBlessingBtn.addEventListener('click', async () => {
+            const selectedTerm = JSON.parse(document.querySelector('input[name="solar-term"]:checked').value);
+            const selectedScene = document.querySelector('input[name="scene"]:checked').value;
+            
+            aiBlessingBtn.disabled = true;
+            aiBlessingBtn.innerHTML = '✨ 正在撰寫祝福...';
+            customTextInput.value = "AI 正在為您創作...";
+
+            // Use English prompt to get English output as requested by the app design
+            const prompt = `Write a short, heartwarming, and poetic blessing (1 sentence, max 15 words) for a greeting card. 
+            Subject: Chinese Solar Term "${selectedTerm.EN}". 
+            Context: The card features a scene related to "${selectedScene}". 
+            Output ONLY the English text of the blessing. No translations.`;
+
+            const blessing = await callGeminiTextAPI(prompt);
+
+            if (blessing) {
+                customTextInput.value = blessing.trim().replace(/^"|"$/g, ''); // Remove quotes if present
+            } else {
+                customTextInput.value = "";
+                customTextInput.placeholder = "生成失敗，請手動輸入或重試。";
+            }
+
+            aiBlessingBtn.disabled = false;
+            aiBlessingBtn.innerHTML = `
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                AI 生成創意祝福
+            `;
+        });
+
+        // Feature 3: Social Media Post Generator (Modal)
+        closePostModal.addEventListener('click', () => {
+            postModal.classList.add('hidden');
+            // Stop audio if playing (simple reset)
+            if (window.currentAudio) {
+                window.currentAudio.pause();
+                window.currentAudio = null;
+            }
+        });
+
+        copyPostBtn.addEventListener('click', () => {
+            postContent.select();
+            document.execCommand('copy');
+            const originalText = copyPostBtn.innerHTML;
+            copyPostBtn.innerHTML = `<svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>已複製！`;
+            setTimeout(() => {
+                copyPostBtn.innerHTML = originalText;
+            }, 2000);
+        });
+
+        async function generateSocialPost(term, style, scene, cardType, cardNameZh) {
+            postModal.classList.remove('hidden');
+            postLoader.classList.remove('hidden');
+            postContent.classList.add('hidden');
+            postContent.value = '';
+            ttsPostBtn.disabled = true; // Disable TTS until text is ready
+
+            const prompt = `
+            Act as a professional Social Media Marketing Expert (like TONY STUDIO).
+            Write a captivating and engaging Facebook/Instagram post in **Traditional Chinese (繁體中文)** for an image designed for the Solar Term: "${term.ZH}" (${term.EN}).
+
+            **Image Context:**
+            - **Art Style:** ${style}
+            - **Scene:** ${scene}
+            - **Card Theme:** ${cardNameZh} (${cardType})
+
+            **Requirements:**
+            1. **Headline:** Catchy, seasonal, and inviting (e.g., related to the solar term or the specific mood).
+            2. **Body:** Warm, inspirational, or educational text connecting the solar term to daily life, feelings, or the specific "Card Theme". Mention that this image was AI-generated by "TONY STUDIO".
+            3. **Formatting:** Use line breaks for readability.
+            4. **Emoji:** Use relevant emojis (🍂, 🍵, ✨, etc.) liberally to make it lively.
+            5. **Hashtags:** Include 5-8 popular hashtags related to #24節氣 #${term.ZH} #AIArt #TONYSTUDIO.
+            
+            **Tone:** Professional yet warm, creative, and encouraging.
+            `;
+
+            const postText = await callGeminiTextAPI(prompt);
+
+            postLoader.classList.add('hidden');
+            postContent.classList.remove('hidden');
+            
+            if (postText) {
+                postContent.value = postText;
+                ttsPostBtn.disabled = false; // Enable TTS
+            } else {
+                postContent.value = "抱歉，AI 暫時無法產生貼文，請稍後再試。";
+            }
+        }
+        
+        // Feature 4: AI Fortune Analysis (Modal)
+        closeFortuneModal.addEventListener('click', () => {
+            fortuneModal.classList.add('hidden');
+        });
+
+        async function generateFortune(term, scene) {
+            fortuneModal.classList.remove('hidden');
+            fortuneLoader.classList.remove('hidden');
+            fortuneContent.classList.add('hidden');
+            fortuneText.innerHTML = '';
+
+            const prompt = `
+            Act as an expert in Chinese Metaphysics and Solar Term Energy (節氣能量學).
+            Instead of predicting a specific date's fortune, analyze the **General Energy Flow** of the "${term.ZH}" (${term.EN}) solar term.
+
+            Based on this energy, provide guidance for a user who created a card with the theme "${scene}".
+
+            **Output Format (in Traditional Chinese ONLY, use simple HTML tags <b>, <br>):**
+            1. <b>節氣能量場</b>: Briefly describe the energy of this solar term (e.g., Fire energy rising, Water energy retreating).
+            2. <b>開運建議</b>: 1-2 actionable tips to align with this energy.
+            3. <b>幸運色</b>: A color that balances this term's energy.
+            4. <b>幸運小物</b>: An item to keep nearby.
+            
+            Keep the tone mystical but helpful and positive.
+            `;
+
+            const fortuneResult = await callGeminiTextAPI(prompt);
+
+            fortuneLoader.classList.add('hidden');
+            fortuneContent.classList.remove('hidden');
+            
+            if (fortuneResult) {
+                fortuneText.innerHTML = fortuneResult; 
+            } else {
+                fortuneText.textContent = "星象模糊，請稍後再試。";
+            }
+        }
+        
+        // Feature 5: AI Text-to-Speech (TTS)
+        
+        function pcmToWav(pcmData, sampleRate) {
+            const byteLength = pcmData.length * 2;
+            const buffer = new ArrayBuffer(44 + byteLength);
+            const view = new DataView(buffer);
+
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + byteLength, true);
+            writeString(view, 8, 'WAVE');
+
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); 
+            view.setUint16(22, 1, true); 
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true); 
+            view.setUint16(34, 16, true); 
+
+            writeString(view, 36, 'data');
+            view.setUint32(40, byteLength, true);
+
+            for (let i = 0; i < pcmData.length; i++) {
+                view.setInt16(44 + i * 2, pcmData[i], true);
+            }
+
+            return buffer;
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        ttsPostBtn.addEventListener('click', async () => {
+            const textToRead = postContent.value;
+            if (!textToRead) return;
+
+            ttsPostBtn.disabled = true;
+            const originalIcon = ttsPostBtn.innerHTML;
+            ttsPostBtn.innerHTML = `<svg class="animate-spin w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>產生語音中...`;
+
+            try {
+                const userKey = apiKeyInput.value.trim();
+                const apiKey = userKey ? userKey : "";
+                
+                // Use preview TTS (likely supported by default env, but if key is provided, use it)
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+                
+                const payload = {
+                    contents: [{ parts: [{ text: textToRead }] }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: {
+                                    voiceName: "Aoede" 
+                                }
+                            }
+                        }
+                    }
+                };
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                     const text = await response.text();
+                     throw new Error(`TTS API Error: ${response.status} ${text}`);
+                }
+
+                const result = await response.json();
+                const audioData = result.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+
+                if (audioData) {
+                    const binaryString = atob(audioData);
+                    const len = binaryString.length;
+                    const bytes = new Uint8Array(len);
+                    for (let i = 0; i < len; i++) {
+                        bytes[i] = binaryString.charCodeAt(i);
+                    }
+                    const pcmData = new Int16Array(bytes.buffer);
+
+                    const wavBuffer = pcmToWav(pcmData, 24000); 
+                    const blob = new Blob([wavBuffer], { type: 'audio/wav' });
+                    const audioUrl = URL.createObjectURL(blob);
+
+                    if (window.currentAudio) window.currentAudio.pause();
+                    window.currentAudio = new Audio(audioUrl);
+                    window.currentAudio.play();
+                    
+                    ttsPostBtn.innerHTML = `<svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>正在朗讀...`;
+                }
+
+            } catch (error) {
+                console.error("TTS Error:", error);
+                alert("語音生成失敗 (請確認 API Key)。");
+            } finally {
+                setTimeout(() => {
+                    ttsPostBtn.disabled = false;
+                     ttsPostBtn.innerHTML = originalIcon;
+                }, 2000);
+            }
+        });
+
+        // --- Helper: Construct Prompt (Shared) ---
+        function createPrompt(term, stylePrompt, scene, ratio, textOption, specPrompt) {
+            let textInstruction = "";
+            switch(textOption) {
+                case 'name':
+                    textInstruction = `The card must feature the English text '${term.EN}'. This text should be rendered in a **bold, elegant, title-style font**.`;
+                    break;
+                case 'blessing':
+                    textInstruction = `The card must feature the English text '${term.EN}' followed by a short, elegant blessing phrase. For example: '${term.EN} - Wishing you a joyful season.' All text should be rendered in a **bold, elegant, title-style font**.`;
+                    break;
+                case 'custom':
+                    const customText = customTextInput.value.trim() || `${term.EN}`;
+                    const safeCustomText = customText.substring(0, 100); 
+                    textInstruction = `The card must feature the specific English text: "${safeCustomText}". The text should be clearly visible, elegant, and integrated into the design.`;
+                    break;
+                case 'none':
+                default:
+                    textInstruction = "Do not add any text to the image.";
+                    break;
+            }
+
+            return `
+                You are a world-class creative director designing a high-end blessing card.
+                **Primary Goal**: Create an artistic masterpiece based on the user's uploaded photo. The person in the photo is the main character.
+                ---
+                **CARD SPECIFICATIONS**
+                - **Solar Term**: ${term.ZH} (${term.EN})
+                - **Art Style Base**: ${stylePrompt}
+                - **Scene Category**: ${scene}
+                - **Aspect Ratio**: ${ratio}
+                - **Design Directive**: ${specPrompt}
+                ---
+                **CHARACTER CUSTOMIZATION (CRITICAL)**:
+                - **Fashion**: Change the character's clothing to be high-fashion and seasonally appropriate for '${term.EN}'.
+                - **Integration**: The character must look like they belong in this specific artistic world (lighting match, texture match).
+                ---
+                **TEXT & COMPOSITION**:
+                - ${textInstruction}
+                - **Negative Space**: Ensure the composition allows breathing room.
+                - **No Chinese Text**: Do NOT generate Chinese characters.
+                ---
+                **Visual Quality Checklist**:
+                1. Perfect Composition (Rule of Thirds/Golden Ratio).
+                2. Cinematic/Studio Lighting.
+                3. High fidelity textures.
+                4. Emotional resonance matching the Solar Term.
+            `;
+        }
+
+        // --- Image Generation Logic ---
+
+        generateBtn.addEventListener('click', async () => {
+            const userKey = apiKeyInput.value.trim();
+            if (!userKey) { 
+                alert('⚠️ 重要提醒：\n\n因應環境限制，必須輸入您的 Google API Key 才能使用最新模型。\n\n請在左上角「API 設定」欄位填入 Key。');
+                apiKeyInput.focus();
+                return; 
+            }
+            if (!uploadedImage) { aiErrorMsg.textContent = '請先上傳一張照片！'; return; }
+            
+            generateBtn.disabled = true; // Disable button during generation
+            
+            // Gather all selections
+            const selectedTerm = JSON.parse(document.querySelector('input[name="solar-term"]:checked').value);
+            const selectedStyle = document.querySelector('input[name="style"]:checked').value;
+            const selectedScene = document.querySelector('input[name="scene"]:checked').value;
+            const selectedRatio = document.querySelector('input[name="ratio"]:checked').value;
+            const selectedTextOption = document.querySelector('input[name="text"]:checked').value;
+            
+            aiErrorMsg.textContent = '';
+            placeholder.classList.add('hidden');
+            resultsGallery.innerHTML = ''; 
+            downloadAllContainer.classList.add('hidden');
+            
+            const stylePrompt = styleData[selectedStyle].prompt;
+            const styleLabel = styleData[selectedStyle].label;
+
+            for (let i = 0; i < cardSpecs.length; i++) {
+                const spec = cardSpecs[i];
+                showLoader(`AI 正在設計第 ${i + 1} / 10 張卡片... (${spec.name_zh})`);
+
+                const finalPrompt = createPrompt(selectedTerm, stylePrompt, selectedScene, selectedRatio, selectedTextOption, spec.prompt);
+
+                try {
+                    const generatedImageBase64 = await callGeminiImageAPI(finalPrompt, uploadedImage);
+                    if (generatedImageBase64) {
+                        const imageUrl = `data:image/png;base64,${generatedImageBase64}`;
+                        displayGeneratedImage(imageUrl, selectedRatio, spec.type, spec.name_zh, selectedTerm, styleLabel, selectedScene, spec.prompt);
+                    } else { 
+                        throw new Error("No image data returned.");
+                    }
+                } catch (error) {
+                    console.error(`Error generating image ${i+1}:`, error);
+                    displayErrorCard(selectedRatio, spec.name_zh);
+                } 
+                // Add a delay between API calls to avoid rate limiting
+                await new Promise(resolve => setTimeout(resolve, 1500));
+            }
+            hideLoader();
+            if (resultsGallery.childElementCount > 0) {
+                downloadAllContainer.classList.remove('hidden');
+            }
+            generateBtn.disabled = false; // Re-enable button
+        });
+        
+        async function callGeminiImageAPI(prompt, image) {
+            const userKey = apiKeyInput.value.trim();
+            // Critical Update: Use the user's key to bypass environment restrictions
+            // and access the LATEST stable model explicitly.
+            const apiKey = userKey; 
+            const modelName = "gemini-2.5-flash-image"; 
+            
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+            
+            const parts = [{ text: prompt }, { inlineData: { mimeType: image.mimeType, data: image.base64 } }];
+            const payload = { contents: [{ parts }], generationConfig: { responseModalities: ['IMAGE'] } };
+            
+            let retries = 0;
+            const maxRetries = 5;
+            
+            while (true) {
+                try {
+                    const response = await fetch(apiUrl, { 
+                        method: 'POST', 
+                        headers: { 'Content-Type': 'application/json' }, 
+                        body: JSON.stringify(payload) 
+                    });
+
+                    // Handle HTTP errors
+                    if (!response.ok) {
+                        const text = await response.text();
+                         if (response.status === 403) {
+                             throw new Error("403 Permission Denied: API Key 無效。請檢查您的 Key。");
+                        }
+                        if (retries < maxRetries && (response.status === 429 || response.status >= 500)) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                        throw new Error(`API Error: ${response.status} ${text}`);
+                    }
+
+                    const result = await response.json();
+                    
+                    // Check for image data
+                    const data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                    
+                    if (data) {
+                        return data;
+                    }
+                    
+                    // Check if blocked by safety
+                    if (result.promptFeedback?.blockReason) {
+                        console.warn("Blocked by safety filters:", result.promptFeedback);
+                        return null; // Don't retry if safety blocked
+                    }
+                    
+                    if (retries < maxRetries) {
+                        throw new Error("Empty response candidates");
+                    }
+                    return null;
+
+                } catch (error) {
+                    console.warn(`API attempt ${retries + 1} failed:`, error);
+                    if (retries >= maxRetries) {
+                        throw error; // Final failure
+                    }
+                    const delay = Math.pow(2, retries) * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    retries++;
+                }
+            }
+        }
+
+        // --- Single Card Regeneration ---
+        async function regenerateCard(itemDiv, imgElement, termData, styleLabel, sceneName, ratio, cardType, cardNameZh, specPrompt) {
+            // Re-construct style prompt from label (reverse lookup or passed in?)
+            // We passed in styleLabel. Let's find the prompt.
+            let stylePrompt = "";
+            for (const key in styleData) {
+                if (styleData[key].label === styleLabel) {
+                    stylePrompt = styleData[key].prompt;
+                    break;
+                }
+            }
+            
+            // Re-read text option from UI because user might want to change text before regen
+            const selectedTextOption = document.querySelector('input[name="text"]:checked').value;
+
+            const finalPrompt = createPrompt(termData, stylePrompt, sceneName, ratio, selectedTextOption, specPrompt);
+            
+            // Show Loader on this card
+            const loaderDiv = document.createElement('div');
+            loaderDiv.className = 'card-loader';
+            loaderDiv.innerHTML = `<svg class="animate-spin h-8 w-8 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><p class="text-white text-xs mt-2 font-bold">重繪中...</p>`;
+            itemDiv.appendChild(loaderDiv);
+
+            try {
+                const generatedImageBase64 = await callGeminiImageAPI(finalPrompt, uploadedImage);
+                if (generatedImageBase64) {
+                    const newImageUrl = `data:image/png;base64,${generatedImageBase64}`;
+                    imgElement.src = newImageUrl;
+                    // Update download link
+                    const downloadBtn = itemDiv.querySelector('.btn-download');
+                    if(downloadBtn) {
+                        downloadBtn.href = newImageUrl;
+                        downloadBtn.download = `card-${cardType}-${Date.now()}.png`;
+                    }
+                    // Update lightbox click
+                    const enlargeBtn = itemDiv.querySelector('.btn-enlarge');
+                    if(enlargeBtn) {
+                         enlargeBtn.onclick = () => openLightbox(newImageUrl);
+                    }
+                }
+            } catch (error) {
+                console.error("Regeneration failed", error);
+                alert("重繪失敗，請確認 API Key 是否有效。");
+            } finally {
+                itemDiv.removeChild(loaderDiv);
+            }
+        }
+
+        // --- Lightbox Functions ---
+        function openLightbox(imageUrl) {
+            lightboxImage.src = imageUrl;
+            lightboxModal.classList.remove('hidden');
+        }
+
+        closeLightbox.addEventListener('click', () => {
+            lightboxModal.classList.add('hidden');
+        });
+        
+        // Close on escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !lightboxModal.classList.contains('hidden')) {
+                lightboxModal.classList.add('hidden');
+            }
+        });
+
+        // --- Display Function Update ---
+        function displayGeneratedImage(imageUrl, ratio, cardType, cardNameZh, termData, styleLabel, sceneName, specPrompt) {
+            const item = document.createElement('div');
+            item.className = 'result-item';
+            item.style.aspectRatio = ratio.replace(':', ' / ');
+
+            const img = document.createElement('img');
+            img.src = imageUrl;
+            img.alt = `Generated Card: ${cardType}`;
+            
+            // Create Action Buttons Container
+            const actionsDiv = document.createElement('div');
+            actionsDiv.className = 'result-actions';
+
+            // 1. Download
+            const downloadBtn = document.createElement('a');
+            downloadBtn.href = imageUrl;
+            downloadBtn.download = `card-${cardType}-${Date.now()}.png`;
+            downloadBtn.className = `action-btn btn-download`;
+            downloadBtn.title = "下載圖片";
+            downloadBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>`;
+            
+            // 2. Regenerate (New)
+            const regenBtn = document.createElement('button');
+            regenBtn.className = `action-btn btn-regenerate`;
+            regenBtn.title = "重新生成 (重繪)";
+            regenBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>`;
+            regenBtn.onclick = () => regenerateCard(item, img, termData, styleLabel, sceneName, ratio, cardType, cardNameZh, specPrompt);
+
+            // 3. Enlarge (New)
+            const enlargeBtn = document.createElement('button');
+            enlargeBtn.className = `action-btn btn-enlarge`;
+            enlargeBtn.title = "放大預覽";
+            enlargeBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path></svg>`;
+            enlargeBtn.onclick = () => openLightbox(img.src);
+
+            // 4. Post
+            const postBtn = document.createElement('button');
+            postBtn.className = `action-btn btn-post`;
+            postBtn.title = "寫社群貼文";
+            postBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>`;
+            postBtn.onclick = () => generateSocialPost(termData, styleLabel, sceneName, cardType, cardNameZh);
+
+            // 5. Fortune
+            const fortuneBtn = document.createElement('button');
+            fortuneBtn.className = `action-btn btn-fortune`;
+            fortuneBtn.title = "節氣運勢";
+            fortuneBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>`;
+            fortuneBtn.onclick = () => generateFortune(termData, sceneName);
+
+            actionsDiv.appendChild(enlargeBtn);
+            actionsDiv.appendChild(regenBtn);
+            actionsDiv.appendChild(downloadBtn);
+            actionsDiv.appendChild(postBtn);
+            actionsDiv.appendChild(fortuneBtn);
+            
+            item.appendChild(img);
+            item.appendChild(actionsDiv);
+            resultsGallery.appendChild(item);
+        }
+
+        function displayErrorCard(ratio, cardType) {
+            const item = document.createElement('div');
+            item.className = 'result-item';
+            item.style.aspectRatio = ratio.replace(':', ' / ');
+            item.innerHTML = `
+                <div class="flex flex-col items-center justify-center text-center text-red-400 p-4">
+                    <svg class="w-8 h-8 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <p class="font-bold">${cardType}</p>
+                    <p class="text-xs">生成失敗<br>(請檢查 API Key)</p>
+                </div>
+            `;
+            resultsGallery.appendChild(item);
+        }
+
+        downloadAllBtn.addEventListener('click', async () => {
+            const images = document.querySelectorAll('#resultsGallery .result-item img');
+            if (images.length === 0) return;
+
+            showLoader('正在打包您的祝福卡...');
+            try {
+                const zip = new JSZip();
+                const links = document.querySelectorAll('#resultsGallery .result-item .btn-download');
+                links.forEach((link, index) => {
+                    const base64Data = link.href.split(',')[1];
+                    // Clean filename
+                    const filename = link.download; 
+                    zip.file(filename, base64Data, { base64: true });
+                });
+
+                const content = await zip.generateAsync({ type: "blob" });
+                
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(content);
+                const selectedTerm = JSON.parse(document.querySelector('input[name="solar-term"]:checked').value);
+                link.download = `TONY_24節氣祝福卡_${selectedTerm.ZH}.zip`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(link.href);
+            } catch (error) {
+                console.error('Error creating zip file:', error);
+                aiErrorMsg.textContent = '打包失敗，請稍後再試。';
+            } finally {
+                hideLoader();
+            }
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            populateSolarTerms();
+            // Set initial aspect ratio for placeholder
+            const initialRatio = document.querySelector('input[name="ratio"]:checked').value;
+            document.documentElement.style.setProperty('--aspect-ratio', initialRatio.replace(':', ' / '));
+            
+            document.getElementById('ratioSelector').addEventListener('change', (e) => {
+                 document.documentElement.style.setProperty('--aspect-ratio', e.target.value.replace(':', ' / '));
+            });
+        });
+    </script>
+</body>
+</html>
